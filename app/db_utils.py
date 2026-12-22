@@ -7,7 +7,7 @@ import sqlite3
 from pathlib import Path
 
 
-def estrai_schema_dll(db_path: Path | str) -> str:
+def estrai_schema_ddl(db_path: Path | str) -> str:
     """Legge tutte le definizioni CREATE TABLE dal database SQLite."""
     conn = sqlite3.connect(db_path)
     try:

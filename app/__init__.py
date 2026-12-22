@@ -7,7 +7,7 @@ import os
 from pathlib import Path
 
 from dotenv import load_dotenv
-from flask import Flask
+from flask import Flask, g, session
 
 
 def create_app(test_config: dict | None = None) -> Flask:
@@ -42,6 +42,35 @@ def create_app(test_config: dict | None = None) -> Flask:
 
     if test_config is not None:
         app.config.from_mapping(test_config)
+
+    # Inizializza i Repository e AIService come attributi di app
+    from app.ai_service import AIService
+    from app.repository import OrdineRepository, ProdottoRepository, UtenteRepository
+
+    app.config["UTENTE_REPO"] = UtenteRepository(app.config["DB_PATH"])
+    app.config["PRODOTTO_REPO"] = ProdottoRepository(app.config["DB_PATH"])
+    app.config["ORDINE_REPO"] = OrdineRepository(app.config["DB_PATH"])
+    app.config["AI_SERVICE"] = AIService(
+        api_key=app.config["AI_API_KEY"],
+        base_url=app.config["AI_BASE_URL"],
+        model=app.config["AI_MODEL"],
+    )
+
+    # @app.before_request : carica l'utente loggato in g.utente
+    @app.before_request
+    def carica_utente_loggato():
+        """Carica l'utente corrente in g.utente prima di ogni richiesta."""
+        user_id = session.get("user_id")
+        if user_id is not None:
+            g.utente = app.config["UTENTE_REPO"].trova_per_id(user_id)
+        else:
+            g.utente = None
+
+    # @app.context_processor : inietta utente_corrente nei template
+    @app.context_processor
+    def inietta_utente_nei_template():
+        """Rende utente_corrente disponibile in tutti i template Jinja2."""
+        return {"utente_corrente": g.get("utente")}
 
     # registra i Blueprints
     from app.routes.ai import ai_bp
