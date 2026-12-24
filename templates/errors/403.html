@@ -1,0 +1,11 @@
+{% extends "base.html" %}
+
+{% block titolo %}403 — SalesPulse AI{% endblock %}
+
+{% block contenuto %}
+<div class="text-center py-5">
+    <h1 class="display-1 fw-bold" style="color: #1e3a5f;">403</h1>
+    <p class="lead">Accesso negato. Non hai i permessi necessari per accedere a questa pagina.</p>
+    <a href="{{ url_for('main.index') }}" class="btn btn-primary">Torna alla Home</a>
+</div>
+{% endblock %}
