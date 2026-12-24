@@ -1,0 +1,68 @@
+{% extends "base.html" %}
+
+{% block titolo %}Prodotti — SalesPulse AI{% endblock %}
+
+{% block contenuto %}
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h1 class="h3 mb-0">Prodotti</h1>
+    <a href="{{ url_for('main.prodotto_nuovo') }}" class="btn btn-primary">+ Nuovo Prodotto</a>
+</div>
+
+<form method="GET" action="{{ url_for('main.prodotti_lista') }}" class="mb-3">
+    <div class="input-group">
+        <input type="text" name="q" value="{{ filtro }}" class="form-control"
+               placeholder="Cerca per nome o SKU...">
+        <button type="submit" class="btn btn-outline-primary">Filtra</button>
+        {% if filtro %}
+            <a href="{{ url_for('main.prodotti_lista') }}" class="btn btn-outline-secondary">Reset</a>
+        {% endif %}
+    </div>
+</form>
+
+{% if prodotti %}
+    <div class="table-responsive">
+        <table class="table table-hover align-middle">
+            <thead>
+                <tr>
+                    <th>SKU</th>
+                    <th>Nome</th>
+                    <th>Categoria</th>
+                    <th class="text-end">Prezzo</th>
+                    <th class="text-end">Giacenza</th>
+                    <th class="text-end">Azioni</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for p in prodotti %}
+                    <tr>
+                        <td><code>{{ p.sku }}</code></td>
+                        <td>{{ p.nome }}</td>
+                        <td>{{ p.categoria }}</td>
+                        <td class="text-end">{{ "%.2f"|format(p.prezzo) }} €</td>
+                        <td class="text-end">
+                            {% if p.giacenza > 0 %}
+                                {{ p.giacenza }}
+                            {% else %}
+                                <span class="badge bg-danger">Esaurito</span>
+                            {% endif %}
+                        </td>
+                        <td class="text-end">
+                            <a href="{{ url_for('main.prodotto_modifica', prodotto_id=p.id) }}"
+                               class="btn btn-sm btn-outline-primary">Modifica</a>
+                            <form action="{{ url_for('main.prodotto_elimina', prodotto_id=p.id) }}"
+                                  method="POST" class="d-inline"
+                                  onsubmit="return confirm('Eliminare il prodotto {{ p.nome }}?');">
+                                <button type="submit" class="btn btn-sm btn-outline-danger">Elimina</button>
+                            </form>
+                        </td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+{% else %}
+    <div class="alert alert-info">
+        Nessun prodotto trovato. <a href="{{ url_for('main.prodotto_nuovo') }}">Aggiungi il primo</a>.
+    </div>
+{% endif %}
+{% endblock %}

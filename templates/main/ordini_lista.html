@@ -1,0 +1,61 @@
+{% extends "base.html" %}
+
+{% block titolo %}Ordini — SalesPulse AI{% endblock %}
+
+{% block contenuto %}
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h1 class="h3 mb-0">Ordini</h1>
+    <a href="{{ url_for('main.ordine_nuovo') }}" class="btn btn-primary">+ Nuovo Ordine</a>
+</div>
+
+{% if ordini %}
+    <div class="table-responsive">
+        <table class="table table-hover align-middle">
+            <thead>
+                <tr>
+                    <th>ID</th>
+                    <th>Prodotto</th>
+                    <th class="text-end">Quantità</th>
+                    <th class="text-end">Prezzo Unit.</th>
+                    <th class="text-end">Totale</th>
+                    <th>Data</th>
+                    <th>Stato</th>
+                    <th class="text-end">Azioni</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for o in ordini %}
+                    <tr>
+                        <td>#{{ o.id }}</td>
+                        <td>{{ o.prodotto_id }}</td>
+                        <td class="text-end">{{ o.quantita }}</td>
+                        <td class="text-end">{{ "%.2f"|format(o.prezzo_unitario) }} €</td>
+                        <td class="text-end fw-bold">{{ "%.2f"|format(o.totale) }} €</td>
+                        <td>{{ o.data_ordine or '—' }}</td>
+                        <td>
+                            <span class="badge
+                                {% if o.stato == 'PAGATO' %}bg-success
+                                {% elif o.stato == 'SPEDITO' %}bg-info
+                                {% elif o.stato == 'CONSEGNATO' %}bg-primary
+                                {% else %}bg-secondary{% endif %}">
+                                {{ o.stato }}
+                            </span>
+                        </td>
+                        <td class="text-end">
+                            <form action="{{ url_for('main.ordine_elimina', ordine_id=o.id) }}"
+                                  method="POST" class="d-inline"
+                                  onsubmit="return confirm('Eliminare l\'ordine #{{ o.id }}?');">
+                                <button type="submit" class="btn btn-sm btn-outline-danger">Elimina</button>
+                            </form>
+                        </td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+{% else %}
+    <div class="alert alert-info">
+        Nessun ordine registrato. <a href="{{ url_for('main.ordine_nuovo') }}">Crea il primo</a>.
+    </div>
+{% endif %}
+{% endblock %}
