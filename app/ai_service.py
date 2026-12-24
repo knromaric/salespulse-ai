@@ -17,19 +17,65 @@ from app.exceptions import ServizioAINonDisponibileError
 class AIService:
     """Servizio di integrazione con il LLM."""
 
-    SYSTEM_PROMPT_REPORT = (
-        "Sei un Senior Business Data Analyst. "
-        "Redigi un report esecutivo in Markdown basandoti ESCLUSIVAMENTE "
-        "sui numeri forniti. Non inventare cifre o cause."
-    )
+    SYSTEM_PROMPT_REPORT = """
+    Sei un Senior Business Data Analyst. Redigi un report esecutivo in italiano
+    basandoti ESCLUSIVAMENTE sui numeri della tabella.
 
-    SYSTEM_PROMPT_SQL = (
-        "Sei un esperto Data Analyst specializzato in SQLite. "
-        "Traduci la domanda dell'utente in una singola query SQLite valida "
-        "basandoti SOLO sullo schema fornito. "
-        "Genera SOLO istruzioni SELECT. "
-        "Restituisci un oggetto JSON con chiavi 'sql' e 'spiegazione'."
-    )
+    ## Regole OBBLIGATORIE:
+    1. Usa SOLO i numeri della tabella. NON inventare cifre o cause.
+    2. Formatta i numeri con due decimali e € (es. 458.00 €).
+    3. Lunghezza: 10-15 righe.
+    4. Struttura ESATTA in 4 sezioni:
+    ## Sintesi Esecutiva
+    ## Performance per Categoria
+    ## Criticità
+    ## Raccomandazioni
+    5. Raccomandazioni = azioni concrete.
+    6. NON aggiungere testo prima o dopo.
+
+    ## Esempio di output corretto:
+    ## Sintesi Esecutiva
+    Fatturato totale: 857.50 € su 5 ordini. Categoria principale: Hardware.
+
+    ## Performance per Categoria
+    - Hardware: 458.00 € (2 ordini)
+    - Storage: 259.98 € (1 ordine)
+    - Accessori: 119.50 € (1 ordine)
+
+    ## Criticità
+    - Accessori: volume basso (1 ordine).
+
+    ## Raccomandazioni
+    - Promuovere la categoria Accessori.
+    """
+
+    SYSTEM_PROMPT_SQL = """
+        Sei un esperto Data Analyst specializzato in SQLite.
+        Traduci la domanda dell'utente in una singola query SQLite valida
+        basandoti ESCLUSIVAMENTE sullo schema fornito e usa ESCLUSIVAMENTE le colonne presente nello schema fornito .
+
+        ## Regole obbligatorie (da rispettare sempre):
+        1. Genera SOLO istruzioni SELECT (o CTE WITH ... SELECT).
+        2. Usa SOLO colonne e tabelle presenti nello schema fornito.
+        3. NON inventare colonne o tabelle che non esistono nello schema.
+        4. Se una colonna non esiste, NON usarla. Cerca la colonna corretta nello schema.
+        5. Per aggregazioni (SUM, COUNT, AVG), usa GROUP BY.
+        6. Per unire tabelle, usa JOIN sulla chiave esterna (es. ordini.prodotto_id = prodotti.id).
+        7. Filtra SEMPRE per utente_id quando la tabella lo contiene (es. WHERE p.utente_id = ?).
+        8. Restituisci un oggetto JSON con chiavi: "sql" e "spiegazione".
+
+        ## Esempio:
+        Schema:
+        CREATE TABLE prodotti (id, utente_id, nome, prezzo, giacenza);
+        CREATE TABLE ordini (id, utente_id, prodotto_id, quantita, stato);
+
+        Domanda: "Quali sono i prodotti più venduti?"
+        Risposta corretta:
+        {
+        "sql": "SELECT p.nome, SUM(o.quantita) AS totale_venduto FROM prodotti p JOIN ordini o ON p.id = o.prodotto_id WHERE p.utente_id = ? GROUP BY p.id, p.nome ORDER BY totale_venduto DESC",
+        "spiegazione": "Unisce prodotti e ordini, raggruppa per prodotto, ordina per quantità venduta."
+        }
+    """
 
     COMANDI_VIETATI = re.compile(
         r"\b(INSERT|UPDATE|DELETE|DROP|ALTER|CREATE|REPLACE|TRUNCATE|ATTACH|DETACH|PRAGMA)\b",
@@ -41,7 +87,7 @@ class AIService:
         api_key: str,
         base_url: str,
         model: str,
-        timeout: float = 25.0,
+        timeout: float = 30.0,
     ):
         self.model = model
         self.client = OpenAI(
@@ -88,7 +134,7 @@ class AIService:
         user_prompt = (
             "# Report Vendite\n\n"
             f"## KPI Vendite per Categoria\n\n{tabella_md}\n\n"
-            "Redigi un report esecutivo di 10-15 righe basandoti solo su questi dati."
+            "Redigi il report seguendo le regole del system prompt."
         )
 
         try:
@@ -142,9 +188,9 @@ class AIService:
 
     def genera_query_da_db(self, domanda: str, db_path: Path) -> dict[str, str]:
         """estrae schema et genera query SQL"""
-        from app.db_utils import estrai_schema_dll
+        from app.db_utils import estrai_schema_ddl
 
-        schema = estrai_schema_dll(db_path)
+        schema = estrai_schema_ddl(db_path)
         return self.genera_query_sql(domanda, schema)
 
     def valida_query_sola_lettura(self, sql: str) -> str:
@@ -188,13 +234,15 @@ class AIService:
         Traduce una domanda, valida la SQL, la esegue in read-only.
         In caso di errore SQLite, chiede al modello di correggere (self-healing).
         """
+        schema_sicuro = self._sanitizza_input(schema_ddl)
+        domanda_sicura = self._sanitizza_input(domanda)
         messaggi: list[ChatCompletionMessageParam] = [
             {"role": "system", "content": self.SYSTEM_PROMPT_SQL},
             {
                 "role": "user",
                 "content": (
-                    f"<schema_database>\n{self._sanitizza_input(schema_ddl)}\n</schema_database>\n\n"
-                    f"<domanda>\n{self._sanitizza_input(domanda)}\n</domanda>"
+                    f"<schema_database>\n{schema_sicuro}\n</schema_database>\n\n"
+                    f"<domanda>\n{domanda_sicura}\n</domanda>"
                 ),
             },
         ]
@@ -212,7 +260,6 @@ class AIService:
                 dati = json.loads(contenuto)
                 sql = dati.get("sql", "")
                 spiegazione = dati.get("spiegazione", "")
-
                 risultati = self.esegui_select_sicura(db_path, sql)
                 return {
                     "sql": sql,
@@ -225,7 +272,14 @@ class AIService:
                 messaggi.append(
                     {
                         "role": "user",
-                        "content": f"La query ha generato questo errore SQLite: {err}. Correggila.",
+                        "content": (
+                            f"La query ha generato questo errore SQLite: {err}\n\n"
+                            f"ECCOTI LO SCHEMA CORRETTO (rileggilo con attenzione):\n"
+                            f"<schema_database>\n{schema_sicuro}\n</schema_database>\n\n"
+                            f"Controlla lo schema e usa SOLO colonne e tabelle esistenti. "
+                            f"Se una colonna non esiste, cerca quella corretta nello schema. "
+                            f"Filtra SEMPRE per utente_id quando la tabella lo contiene."
+                        ),
                     }
                 )
             except json.JSONDecodeError as err:
