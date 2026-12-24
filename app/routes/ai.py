@@ -26,9 +26,14 @@ def interroga():
         try:
             ai = current_app.config["AI_SERVICE"]
             schema = estrai_schema_ddl(current_app.config["DB_PATH"])
+            schema_completo = (
+                f"{schema}\n\n"
+                f"-- Nota: l'utente corrente ha id = {g.utente.id}. "
+                f"Filtra sempre per utente_id = {g.utente.id} nelle tabelle che lo contengono"
+            )
             risultati = ai.interroga_database(
                 db_path=current_app.config["DB_PATH"],
-                schema_ddl=schema,
+                schema_ddl=schema_completo,
                 domanda=domanda,
             )
         except ServizioAINonDisponibileError as err:

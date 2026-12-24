@@ -37,7 +37,7 @@ def create_app(test_config: dict | None = None) -> Flask:
         AI_PROVIDER=os.getenv("AI_PROVIDER", "ollama"),
         AI_API_KEY=os.getenv("AI_API_KEY", "ollama"),
         AI_BASE_URL=os.getenv("AI_BASE_URL", "http://localhost:11434/v1"),
-        AI_MODEL=os.getenv("AI_MODEL", "qwen3:4b"),
+        AI_MODEL=os.getenv("AI_MODEL", "gemma3:1b"),
     )
 
     if test_config is not None:
