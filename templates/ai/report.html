@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+
+{% block titolo %}Report — SalesPulse AI{% endblock %}
+
+{% block contenuto %}
+<h1 class="h3 mb-3">📈 Report Vendite</h1>
+
+<form method="POST" action="{{ url_for('ai.report') }}" class="mb-4">
+    <button type="submit" class="btn btn-primary">Genera Report</button>
+</form>
+
+{% if report_md %}
+    <div class="card p-4">
+        <div class="d-flex justify-content-between align-items-center mb-3">
+            <h5 class="mb-0">Report generato</h5>
+            <button class="btn btn-sm btn-outline-secondary" onclick="copyReport()">Copia Markdown</button>
+        </div>
+        <pre id="report-content" class="bg-light p-3 rounded" style="white-space: pre-wrap;">{{ report_md }}</pre>
+    </div>
+    <script>
+        function copyReport() {
+            const content = document.getElementById('report-content').innerText;
+            navigator.clipboard.writeText(content);
+        }
+    </script>
+{% endif %}
+{% endblock %}

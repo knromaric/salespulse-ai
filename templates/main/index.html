@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+
+{% block titolo %}SalesPulse AI — Home{% endblock %}
+
+{% block contenuto %}
+<div class="text-center py-5">
+    <h1 class="display-4 fw-bold" style="color: #1e3a5f;">
+        📊 SalesPulse AI
+    </h1>
+    <p class="lead text-muted mt-3">
+        Gestisci il tuo catalogo, registra ordini e ottieni analisi AI.
+    </p>
+    <div class="mt-4">
+        {% if utente_corrente %}
+            <a href="{{ url_for('main.dashboard') }}" class="btn btn-primary btn-lg">
+                Vai alla Dashboard
+            </a>
+        {% else %}
+            <a href="{{ url_for('auth.login') }}" class="btn btn-primary btn-lg me-2">Accedi</a>
+            <a href="{{ url_for('auth.registrazione') }}" class="btn btn-outline-primary btn-lg">Registrati</a>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

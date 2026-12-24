@@ -114,7 +114,7 @@ def prodotto_modifica(prodotto_id: int):
     return render_template(
         "main/prodotto_form.html",
         prodotto=prodotto,
-        dati_form=None,
+        dati_form={},
     )
 
 

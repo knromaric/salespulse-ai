@@ -1,0 +1,51 @@
+{% extends "base.html" %}
+
+{% block titolo %}Chiedi all'AI — SalesPulse AI{% endblock %}
+
+{% block contenuto %}
+<h1 class="h3 mb-3">🤖 Chiedi all'AI</h1>
+<p class="text-muted">Poni una domanda in linguaggio naturale sui tuoi dati.
+    <a href="{{ url_for('ai.report') }}">Oppure genera un report</a>.
+</p>
+
+<form method="POST" action="{{ url_for('ai.interroga') }}" class="mb-4">
+    <div class="mb-3">
+        <label for="domanda" class="form-label">La tua domanda</label>
+        <textarea id="domanda" name="domanda" rows="3" class="form-control"
+                  placeholder="Es: Quali sono i 5 prodotti più venduti?" required>{{ domanda }}</textarea>
+    </div>
+    <button type="submit" class="btn btn-primary">Interroga</button>
+</form>
+
+{% if risultati %}
+    <div class="card p-4">
+        <h5 class="mb-3">Risultati</h5>
+        <p class="text-muted"><em>{{ risultati.spiegazione }}</em></p>
+        <pre class="bg-light p-3 rounded"><code>{{ risultati.sql }}</code></pre>
+        {% if risultati.risultati %}
+            <div class="table-responsive mt-3">
+                <table class="table table-sm table-striped">
+                    <thead>
+                        <tr>
+                            {% for chiave in risultati.risultati[0].keys() %}
+                                <th>{{ chiave }}</th>
+                            {% endfor %}
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for riga in risultati.risultati %}
+                            <tr>
+                                {% for valore in riga.values() %}
+                                    <td>{{ valore }}</td>
+                                {% endfor %}
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        {% else %}
+            <div class="alert alert-info">Nessun risultato.</div>
+        {% endif %}
+    </div>
+{% endif %}
+{% endblock %}
