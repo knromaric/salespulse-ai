@@ -1,0 +1,46 @@
+/* Palette SalesPulse AI */
+:root {
+    --sp-primary: #1e3a5f;
+    --sp-accent: #3b82f6;
+    --sp-bg: #f8fafc;
+}
+
+body {
+    background-color: var(--sp-bg);
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+}
+
+.navbar-brand {
+    font-size: 1.25rem;
+    letter-spacing: 0.5px;
+}
+
+.card {
+    border: none;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
+}
+
+.btn-primary {
+    background-color: var(--sp-primary);
+    border-color: var(--sp-primary);
+}
+
+.btn-primary:hover {
+    background-color: #16304d;
+    border-color: #16304d;
+}
+
+a {
+    color: var(--sp-accent);
+}
+
+table thead th {
+    background-color: #e2e8f0;
+    font-size: 0.875rem;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+}
+
+.badge-urgente {
+    background-color: #ef4444;
+}
