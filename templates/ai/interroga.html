@@ -4,17 +4,22 @@
 
 {% block contenuto %}
 <h1 class="h3 mb-3">🤖 Chiedi all'AI</h1>
-<p class="text-muted">Poni una domanda in linguaggio naturale sui tuoi dati.
+<p class="text-muted">Poni una domanda in linguaggio naturale su tuoi dati.
     <a href="{{ url_for('ai.report') }}">Oppure genera un report</a>.
 </p>
 
-<form method="POST" action="{{ url_for('ai.interroga') }}" class="mb-4">
+<form method="POST" action="{{ url_for('ai.interroga') }}" class="mb-4" id="form-interroga">
     <div class="mb-3">
         <label for="domanda" class="form-label">La tua domanda</label>
         <textarea id="domanda" name="domanda" rows="3" class="form-control"
                   placeholder="Es: Quali sono i 5 prodotti più venduti?" required>{{ domanda }}</textarea>
     </div>
-    <button type="submit" class="btn btn-primary">Interroga</button>
+    <button type="submit" class="btn btn-primary" id="btn-interroga">
+        <span id="btn-interroga-text">Interroga</span>
+        <span id="btn-interroga-spinner" class="spinner-border spinner-border-sm d-none" role="status">
+            <span class="visually-hidden">Elaborazione...</span>
+        </span>
+    </button>
 </form>
 
 {% if risultati %}
@@ -48,4 +53,18 @@
         {% endif %}
     </div>
 {% endif %}
+<script>
+    const formInterroga = document.getElementById("form-interroga");
+    const btnInterroga = document.getElementById("btn-interroga");
+    const btnText = document.getElementById("btn-interroga-text");
+    const btnSpinner = document.getElementById("btn-interroga-spinner");
+
+    if (formInterroga && btnInterroga) {
+        formInterroga.addEventListener("submit", function () {
+            btnInterroga.disabled = true;
+            btnText.textContent = "Elaborazione AI in corso...";
+            btnSpinner.classList.remove("d-none");
+        });
+    }
+</script>
 {% endblock %}
