@@ -5,8 +5,13 @@
 {% block contenuto %}
 <h1 class="h3 mb-3">📈 Report Vendite</h1>
 
-<form method="POST" action="{{ url_for('ai.report') }}" class="mb-4">
-    <button type="submit" class="btn btn-primary">Genera Report</button>
+<form method="POST" action="{{ url_for('ai.report') }}" class="mb-4" id="form-report">
+    <button type="submit" class="btn btn-primary" id="btn-report">
+        <span id="btn-report-text">Genera Report</span>
+        <span id="btn-report-spinner" class="spinner-border spinner-border-sm d-none" role="status">
+            <span class="visually-hidden">Generazione in corso...</span>
+        </span>
+    </button>
 </form>
 
 {% if report_md %}
@@ -24,4 +29,18 @@
         }
     </script>
 {% endif %}
+<script>
+    const formReport = document.getElementById("form-report");
+    const btnReport = document.getElementById("btn-report");
+    const btnReportText = document.getElementById("btn-report-text");
+    const btnReportSpinner = document.getElementById("btn-report-spinner");
+
+    if (formReport && btnReport) {
+        formReport.addEventListener("submit", function () {
+            btnReport.disabled = true;
+            btnReportText.textContent = "Generazione in corso...";
+            btnReportSpinner.classList.remove("d-none");
+        });
+    }
+</script>
 {% endblock %}
