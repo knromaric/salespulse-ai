@@ -43,6 +43,10 @@ def create_app(test_config: dict | None = None) -> Flask:
     if test_config is not None:
         app.config.from_mapping(test_config)
 
+    # --- CRÉER LE DOSSIER DE LA DB ---
+    db_path = Path(app.config["DB_PATH"])
+    db_path.parent.mkdir(parents=True, exist_ok=True)
+
     # Inizializza i Repository e AIService come attributi di app
     from app.ai_service import AIService
     from app.repository import OrdineRepository, ProdottoRepository, UtenteRepository
